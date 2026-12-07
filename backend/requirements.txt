@@ -1,3 +1,8 @@
+fastapi
+uvicorn[standard]
 sqlalchemy[asyncio]>=2.0
 asyncpg
 pydantic-settings
+email-validator
+argon2-cffi
+python-jose

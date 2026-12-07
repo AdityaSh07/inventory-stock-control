@@ -1,0 +1,18 @@
+"""FastAPI application: creates the app and mounts the routers.
+
+Run from the backend/ folder:
+    uvicorn app.main:app --reload
+"""
+
+from fastapi import FastAPI
+
+from app.routers import auth
+
+app = FastAPI(title="Inventory & Stock Control API")
+
+app.include_router(auth.router)
+
+
+@app.get("/health", tags=["health"])
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
