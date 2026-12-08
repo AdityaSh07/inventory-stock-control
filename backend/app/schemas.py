@@ -66,3 +66,37 @@ class CategoryOut(BaseModel):
     id: int
     name: str
     created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Locations
+# ---------------------------------------------------------------------------
+
+def normalise_code(value: object) -> object:
+    """Trim and uppercase a location code, e.g. ' wh1 ' -> 'WH1'."""
+    return value.strip().upper() if isinstance(value, str) else value
+
+
+class LocationCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    code: str = Field(min_length=1, max_length=20, pattern=r"^[A-Z0-9-]+$")
+
+    _strip = field_validator("name", mode="before")(strip_text)
+    _normalise = field_validator("code", mode="before")(normalise_code)
+
+
+class LocationRename(BaseModel):
+    """Only the name can change; the code is fixed because CSV files refer to it."""
+
+    name: str = Field(min_length=1, max_length=100)
+
+    _strip = field_validator("name", mode="before")(strip_text)
+
+
+class LocationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    code: str
+    created_at: datetime
