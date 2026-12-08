@@ -1,5 +1,7 @@
 """Request and response bodies of the API."""
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 PASSWORD_MIN_LENGTH = 8
@@ -8,6 +10,11 @@ PASSWORD_MAX_LENGTH = 128
 
 def normalise_email(value: str) -> str:
     return value.strip().lower()
+
+
+def strip_text(value: object) -> object:
+    """Trim surrounding spaces from text input before length checks run."""
+    return value.strip() if isinstance(value, str) else value
 
 
 # ---------------------------------------------------------------------------
@@ -28,11 +35,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
 
     _normalise = field_validator("email", mode="before")(normalise_email)
-
-    @field_validator("full_name", mode="before")
-    @classmethod
-    def _strip_name(cls, value: str) -> str:
-        return value.strip() if isinstance(value, str) else value
+    _strip = field_validator("full_name", mode="before")(strip_text)
 
 
 class UserOut(BaseModel):
@@ -43,3 +46,23 @@ class UserOut(BaseModel):
     full_name: str
     role: str
     is_active: bool
+
+
+# ---------------------------------------------------------------------------
+# Categories
+# ---------------------------------------------------------------------------
+
+class CategoryIn(BaseModel):
+    """Body for creating or renaming a category."""
+
+    name: str = Field(min_length=1, max_length=100)
+
+    _strip = field_validator("name", mode="before")(strip_text)
+
+
+class CategoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    created_at: datetime
