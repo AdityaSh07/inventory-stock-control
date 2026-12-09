@@ -1,6 +1,6 @@
 """Request and response bodies of the API."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -339,3 +339,53 @@ class AlertOut(BaseModel):
 
 class AlertCountOut(BaseModel):
     count: int
+
+
+# ---------------------------------------------------------------------------
+# Dashboard
+# ---------------------------------------------------------------------------
+
+class DashboardHeadlineOut(BaseModel):
+    active_items: int  # not archived
+    at_or_below_reorder: int  # active items whose total is <= reorder level, dismissed or not
+    movements_today: int  # since midnight in the app time zone
+    items_moved_this_week: int  # distinct items, since Monday 00:00 in the app time zone
+
+
+class UnitQuantityOut(BaseModel):
+    unit: str  # lower-cased, so "PCS" and "pcs" are one line
+    on_hand: int
+
+
+class CategoryStockOut(BaseModel):
+    """Stock of active items in one category. Quantities are per unit: adding pieces to
+    kilograms would give a meaningless number."""
+
+    category_id: int
+    name: str
+    items_in_stock: int  # active items with total on hand above 0
+    quantities: list[UnitQuantityOut]
+
+
+class LocationStockSummaryOut(BaseModel):
+    """Stock of active items at one location, per unit."""
+
+    location_id: int
+    name: str
+    code: str
+    items_in_stock: int  # active items with stock above 0 at this location
+    quantities: list[UnitQuantityOut]
+
+
+class WeekVolumeOut(BaseModel):
+    week_start: date  # a Monday, in the app time zone
+    receipts: int  # number of receipt movements that week
+    issues: int  # number of issue movements that week
+
+
+class DashboardOut(BaseModel):
+    timezone: str
+    headline: DashboardHeadlineOut
+    by_category: list[CategoryStockOut]
+    by_location: list[LocationStockSummaryOut]
+    weekly: list[WeekVolumeOut]  # the last 8 weeks, oldest first, this week last

@@ -20,6 +20,20 @@ def totals_by_item():
     )
 
 
+def totals_by_item_and_location():
+    """Subquery (item_id, location_id, on_hand): each item's stock at each location it has
+    touched. Locations an item never touched have no row."""
+    return (
+        select(
+            stock_deltas.c.item_id,
+            stock_deltas.c.location_id,
+            func.sum(stock_deltas.c.delta).label("on_hand"),
+        )
+        .group_by(stock_deltas.c.item_id, stock_deltas.c.location_id)
+        .subquery()
+    )
+
+
 async def total_on_hand(session: AsyncSession, item_id: int) -> int:
     """One item's stock summed across every location."""
     return await session.scalar(

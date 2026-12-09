@@ -31,5 +31,9 @@ class Settings(BaseSettings):
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     cookie_domain: str | None = None
 
+    # Where "today" and "this week" (from Monday) begin on the dashboard. Postgres does the
+    # time-zone math, so any name Postgres knows works (e.g. Asia/Kolkata = IST, UTC).
+    app_timezone: str = "Asia/Kolkata"
+
 
 settings = Settings()
