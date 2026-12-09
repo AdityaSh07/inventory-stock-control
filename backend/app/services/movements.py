@@ -1,4 +1,4 @@
-"""Recording stock movements and reading an item's movement history.
+"""Recording stock movements and reading an item's movement history and stock.
 
 Recording runs in one transaction under the item's row lock, so two movements on the same item
 run one after the other: each one sees the stock left by the previous one, and stock can never
@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.models import Item, Location, StockMovement, User
-from app.schemas import MovementIn, MovementOut
+from app.schemas import ItemStockOut, LocationStockOut, MovementIn, MovementOut
 from app.services import stock
 from app.services.access import can_act_at
 
@@ -92,3 +92,13 @@ async def list_movements(session: AsyncSession, item_id: int) -> list[MovementOu
         .order_by(StockMovement.id)
     )
     return [_out(movement, name) for movement, name in rows]
+
+
+async def item_stock(session: AsyncSession, item_id: int) -> ItemStockOut:
+    """On hand at every location (0 where none) and the total across all of them."""
+    await _ensure_item_exists(session, item_id)
+    locations = [
+        LocationStockOut(location_id=lid, name=name, code=code, on_hand=on_hand)
+        for lid, name, code, on_hand in await stock.on_hand_by_location(session, item_id)
+    ]
+    return ItemStockOut(item_id=item_id, total=sum(l.on_hand for l in locations), locations=locations)

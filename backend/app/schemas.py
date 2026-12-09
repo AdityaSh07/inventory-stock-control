@@ -246,3 +246,16 @@ class MovementOut(BaseModel):
     created_by: int
     created_by_name: str
     created_at: datetime
+
+
+class LocationStockOut(BaseModel):
+    location_id: int
+    name: str
+    code: str
+    on_hand: int
+
+
+class ItemStockOut(BaseModel):
+    item_id: int
+    total: int
+    locations: list[LocationStockOut]
