@@ -1,10 +1,12 @@
-"""Item endpoints. Anyone logged in can read; only managers can change.
+"""Item endpoints. Anyone logged in can read and add notes; only managers can change items.
 
 POST  /items                 create (manager)
 GET   /items/{id}            one item, archived or not
 PATCH /items/{id}            edit name, description, unit, reorder level, category (manager)
 POST  /items/{id}/archive    archive (manager)
 POST  /items/{id}/restore    restore (manager)
+GET   /items/{id}/timeline   created, field changes, notes, archive/restore, oldest first
+POST  /items/{id}/notes      add a note to the timeline (staff or manager)
 """
 
 from fastapi import APIRouter, Depends, status
@@ -12,8 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_current_user, get_session, require_manager
 from app.models import Item, User
-from app.schemas import ItemCreate, ItemOut, ItemUpdate
+from app.schemas import ItemCreate, ItemOut, ItemUpdate, NoteIn, TimelineEntryOut
 from app.services import items as item_service
+from app.services import timeline as timeline_service
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -58,3 +61,22 @@ async def restore_item(
     session: AsyncSession = Depends(get_session),
 ) -> Item:
     return await item_service.restore_item(session, item_id, manager.id)
+
+
+@router.get(
+    "/{item_id}/timeline",
+    response_model=list[TimelineEntryOut],
+    dependencies=[Depends(get_current_user)],
+)
+async def get_timeline(item_id: int, session: AsyncSession = Depends(get_session)) -> list[TimelineEntryOut]:
+    return await timeline_service.get_timeline(session, item_id)
+
+
+@router.post("/{item_id}/notes", response_model=TimelineEntryOut, status_code=status.HTTP_201_CREATED)
+async def add_note(
+    item_id: int,
+    body: NoteIn,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> TimelineEntryOut:
+    return await timeline_service.add_note(session, item_id, body.body, user)

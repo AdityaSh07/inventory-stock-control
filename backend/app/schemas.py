@@ -159,3 +159,27 @@ class ItemOut(BaseModel):
     archived_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Item timeline
+# ---------------------------------------------------------------------------
+
+class NoteIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+    _strip = field_validator("body", mode="before")(strip_text)
+
+
+class TimelineEntryOut(BaseModel):
+    """One timeline row: created, field_changed, note, archived or restored."""
+
+    id: int
+    kind: str
+    field: str | None
+    old_value: str | None
+    new_value: str | None
+    body: str | None
+    actor_id: int
+    actor_name: str
+    created_at: datetime
