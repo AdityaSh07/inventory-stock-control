@@ -89,3 +89,34 @@ The decisions that shaped this codebase, where a real alternative existed.
 - **Why:** receipts, issues and transfers describe real stock moving. An adjustment changes the number
   without anything moving, so it could hide a loss. Keeping it to managers, with a reason that stays
   in the ledger forever, means every correction can be explained later.
+
+## Decision 10: Dismissing an alert always succeeds, but a dismissal is saved only for a real alert
+
+- **Chose:** dismissals are stored on the server, in `low_stock_dismissals`. `POST /alerts/{item_id}/dismiss`
+  (managers only) returns 204 in every case. Under the item's row lock, the server recalculates the
+  stock live from the ledger and saves a dismissal only if the item is really in alert: at or below
+  its reorder level, not archived, and not already dismissed. Otherwise it saves nothing. An unknown
+  item returns 404, and staff get 403.
+- **Rejected:** dismissing only in the browser; returning 409 when there is nothing to dismiss; saving a
+  dismissal without checking the stock.
+- **Why:** a browser-only dismissal would hide the alert for one person on one device. The badge would
+  disagree between users, the server could not enforce that only managers dismiss, and nothing could
+  re-arm the alert from movements recorded while that browser was closed. The manager's goal is "stop
+  showing this alert", and that is true in every case, so success is the honest answer. They do not
+  need to know whether stock was received in the meantime. Saving a dismissal while the item is not
+  low would be harmful: it would hide the next low-stock alert instead of the current one. The lock
+  stops a receipt from landing between the check and the save.
+
+## Decision 11: A dismissal is cleared as soon as the item stops being low
+
+- **Chose:** after every movement, and after every reorder level edit, the server checks the item in
+  the same transaction and under the same lock. If its total on hand is now above the reorder level,
+  the active dismissal is cleared (`cleared_at` is set), so the next drop shows the alert again.
+  This also covers lowering the reorder level below the current stock.
+- **Rejected:** clearing on any increase in stock; working it out from ledger history.
+- **Why:** the brief says the alert reappears when stock "rises above the reorder level and then falls
+  back". A small receipt that leaves the item still low is the same low period, so the dismissal
+  stays and the manager is not asked again after every delivery. Lowering the level below the stock
+  also ends the low period, and if stock falls to the new level the alert should show. Working it out
+  from history would need a scan of every movement, and gives wrong answers once the reorder level
+  has changed, because old levels are not stored.
