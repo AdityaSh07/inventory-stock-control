@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.errors import AppError, ConflictError, NotFoundError
 from app.models import Category, Item, ItemEvent, Location
 from app.schemas import ItemCreate, ItemListOut, ItemListQuery, ItemListRow, ItemUpdate
-from app.services import stock
+from app.services import alerts, stock
 from app.services.stock import stock_deltas
 
 
@@ -173,6 +173,9 @@ async def update_item(session: AsyncSession, item_id: int, data: ItemUpdate, act
                 actor_id=actor_id,
             )
         )
+        if field == "reorder_level":
+            # Lowering the level below the stock ends the low period, like a receipt would.
+            await alerts.clear_dismissal_if_recovered(session, item)
     return await _commit_and_reload(session, item)
 
 

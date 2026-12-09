@@ -4,7 +4,7 @@ An item is in alert when its on-hand quantity summed across every location is at
 reorder level, it is not archived, and it has no active dismissal (cleared_at IS NULL).
 """
 
-from sqlalchemy import and_, exists, func, select
+from sqlalchemy import and_, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import NotFoundError
@@ -81,3 +81,17 @@ async def dismiss(session: AsyncSession, item_id: int, manager: User) -> None:
     ):
         session.add(LowStockDismissal(item_id=item_id, dismissed_by=manager.id))
     await session.commit()
+
+
+async def clear_dismissal_if_recovered(session: AsyncSession, item: Item) -> None:
+    """Re-arm the alert: if the item's total is now above its reorder level, clear its active
+    dismissal, so the next time it falls to the level the alert shows again.
+
+    Called after a movement and after a reorder level edit, inside the caller's transaction and
+    under its item lock, before the caller commits.
+    """
+    await session.flush()  # the new movement or level must be visible to the check below
+    if await stock.total_on_hand(session, item.id) > item.reorder_level:
+        await session.execute(
+            update(LowStockDismissal).where(_active_dismissal(item.id)).values(cleared_at=func.now())
+        )

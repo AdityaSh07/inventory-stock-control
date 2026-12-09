@@ -2,7 +2,8 @@
 
 Recording runs in one transaction under the item's row lock, so two movements on the same item
 run one after the other: each one sees the stock left by the previous one, and stock can never
-be driven below zero by two requests at the same moment.
+be driven below zero by two requests at the same moment. In the same transaction, a movement
+that lifts the item above its reorder level clears its alert dismissal (re-arms the alert).
 """
 
 from sqlalchemy import select
@@ -11,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.models import Item, Location, StockMovement, User
 from app.schemas import ItemStockOut, LocationStockOut, MovementIn, MovementOut
-from app.services import stock
+from app.services import alerts, stock
 from app.services.access import can_act_at
 
 
@@ -78,6 +79,7 @@ async def record_movement(session: AsyncSession, item_id: int, data: MovementIn,
 
     movement = StockMovement(item_id=item_id, **data.model_dump(), created_by=user.id)
     session.add(movement)
+    await alerts.clear_dismissal_if_recovered(session, item)
     await session.commit()
     return _out(movement, user.full_name)
 
