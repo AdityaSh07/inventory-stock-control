@@ -59,3 +59,33 @@ The decisions that shaped this codebase, where a real alternative existed.
 - **Why:** archiving is an action recorded in the timeline. A repeat usually comes from a stale screen,
   and it should be reported rather than add a second "archived" row. An assignment is plain state with
   no history, so repeating it is harmless.
+
+## Decision 7: Staff can transfer only between locations they are assigned to
+
+- **Chose:** a staff member can record a transfer only if they are assigned to **both** the source and
+  the destination. Otherwise the request returns 403 "You are not assigned to location {code}".
+  Managers can transfer between any locations.
+- **Rejected:** checking only the source, so staff could send stock from their location to anywhere.
+- **Why:** a transfer changes stock at both ends. If only the source were checked, a staff member
+  could add stock to a location they have no access to, and the people working there would find
+  numbers they cannot explain. Checking both ends keeps the rule simple: staff change stock only
+  where they work.
+
+## Decision 8: Stock cannot go negative, enforced with a lock on the item row
+
+- **Chose:** before recording a movement that removes stock, the item's row is locked
+  (`SELECT ... FOR UPDATE`), the on-hand quantity at that location is calculated, and the movement is
+  refused with 409 if there is not enough. The lock is held until the transaction commits.
+- **Rejected:** checking without a lock, and running every transaction at `SERIALIZABLE` isolation.
+- **Why:** without the lock, two people issuing the last unit at the same moment both see 1 in stock,
+  both pass the check, and stock ends at -1. 
+
+## Decision 9: Only managers can record adjustments
+
+- **Chose:** staff can record receipts, issues and transfers at their locations. An adjustment
+  (a correction after a count, which can be positive or negative) is manager-only and must have a
+  reason.
+- **Rejected:** letting staff record adjustments.
+- **Why:** receipts, issues and transfers describe real stock moving. An adjustment changes the number
+  without anything moving, so it could hide a loss. Keeping it to managers, with a reason that stays
+  in the ledger forever, means every correction can be explained later.
