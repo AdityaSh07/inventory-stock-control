@@ -10,6 +10,23 @@ from app.models import Location
 stock_deltas = table("stock_deltas", column("item_id"), column("location_id"), column("delta"))
 
 
+def totals_by_item():
+    """Subquery (item_id, on_hand): each item's stock summed across every location.
+    Items with no movements have no row; LEFT JOIN it and coalesce to 0."""
+    return (
+        select(stock_deltas.c.item_id, func.sum(stock_deltas.c.delta).label("on_hand"))
+        .group_by(stock_deltas.c.item_id)
+        .subquery()
+    )
+
+
+async def total_on_hand(session: AsyncSession, item_id: int) -> int:
+    """One item's stock summed across every location."""
+    return await session.scalar(
+        select(func.coalesce(func.sum(stock_deltas.c.delta), 0)).where(stock_deltas.c.item_id == item_id)
+    )
+
+
 async def on_hand_at(session: AsyncSession, item_id: int, location_id: int) -> int:
     return await session.scalar(
         select(func.coalesce(func.sum(stock_deltas.c.delta), 0)).where(

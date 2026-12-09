@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.errors import AppError, ConflictError, NotFoundError
 from app.models import Category, Item, ItemEvent, Location
 from app.schemas import ItemCreate, ItemListOut, ItemListQuery, ItemListRow, ItemUpdate
+from app.services import stock
 from app.services.stock import stock_deltas
 
 
@@ -48,11 +49,7 @@ async def list_items(session: AsyncSession, params: ItemListQuery) -> ItemListOu
 
     # On hand per item across every location. LEFT JOIN + coalesce: an item that has never
     # moved has no rows in the ledger and must show 0, not disappear.
-    totals = (
-        select(stock_deltas.c.item_id, func.sum(stock_deltas.c.delta).label("on_hand"))
-        .group_by(stock_deltas.c.item_id)
-        .subquery()
-    )
+    totals = stock.totals_by_item()
     on_hand = func.coalesce(totals.c.on_hand, 0)
     # One definition of "low stock", used for both the flag and the filter (same rule as alerts).
     at_or_below = on_hand <= Item.reorder_level

@@ -318,3 +318,24 @@ class ItemStockOut(BaseModel):
     item_id: int
     total: int
     locations: list[LocationStockOut]
+
+
+# ---------------------------------------------------------------------------
+# Low-stock alerts
+# ---------------------------------------------------------------------------
+
+class AlertOut(BaseModel):
+    """An item whose total on hand is at or below its reorder level, not archived, not dismissed."""
+
+    item_id: int
+    sku: str
+    name: str
+    unit: str
+    category_id: int
+    category_name: str
+    on_hand: int  # summed across every location
+    reorder_level: int
+
+
+class AlertCountOut(BaseModel):
+    count: int
