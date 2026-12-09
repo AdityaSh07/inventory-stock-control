@@ -40,3 +40,22 @@ The decisions that shaped this codebase, where a real alternative existed.
 - **Why:** anything in `localStorage` can be read by any script running on the page, so one XSS bug
   leaks the tokens. An `HttpOnly` cookie cannot be read by scripts at all.
 - **Later reversed:** my first version returned the tokens in the JSON body for the browser to keep in localStorage. I reversed that to cookies, because of the XSS risk above, before anything was built on top of it. The cookie flags (HttpOnly, Secure, SameSite) are relaxed for local development over plain http and come from settings; they must be tightened before deployment.
+
+## Decision 5: Assignment endpoints are idempotent, one URL per (user, location) pair
+
+- **Chose:** `PUT` and `DELETE /users/{id}/locations/{location_id}`. Repeating either returns 204 and
+  changes nothing more. The insert uses `ON CONFLICT DO NOTHING`.
+- **Rejected:** `PUT /users/{id}/locations` with a full list that replaces the set; and "check, then
+  insert".
+- **Why:** each URL names exactly one row, so a retry after a network failure is safe. A full list
+  sent from a stale screen could silently wipe an assignment another manager just made. "Check, then
+  insert" fails when two managers click at the same moment; `ON CONFLICT` handles it in one statement.
+
+
+## Decision 6: Repeating an archive or restore returns 409, unlike assignments
+
+- **Chose:** archiving an archived item, or restoring an active one, returns 409 and writes nothing.
+- **Rejected:** treating them as idempotent, like assignments.
+- **Why:** archiving is an action recorded in the timeline. A repeat usually comes from a stale screen,
+  and it should be reported rather than add a second "archived" row. An assignment is plain state with
+  no history, so repeating it is harmless.
