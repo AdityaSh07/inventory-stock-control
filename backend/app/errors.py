@@ -10,6 +10,10 @@ class AppError(Exception):
     status_code = status.HTTP_400_BAD_REQUEST
 
 
+class ForbiddenError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+
+
 class NotFoundError(AppError):
     status_code = status.HTTP_404_NOT_FOUND
 

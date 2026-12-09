@@ -7,7 +7,7 @@ Run from the backend/ folder:
 from fastapi import FastAPI
 
 from app.errors import register_error_handlers
-from app.routers import auth, categories, items, locations, users
+from app.routers import auth, categories, items, locations, movements, users
 
 app = FastAPI(title="Inventory & Stock Control API")
 
@@ -18,6 +18,7 @@ app.include_router(categories.router)
 app.include_router(locations.router)
 app.include_router(users.router)
 app.include_router(items.router)
+app.include_router(movements.router)
 
 
 @app.get("/health", tags=["health"])

@@ -1,6 +1,7 @@
 """Request and response bodies of the API."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
@@ -182,4 +183,66 @@ class TimelineEntryOut(BaseModel):
     body: str | None
     actor_id: int
     actor_name: str
+    created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Stock movements
+# ---------------------------------------------------------------------------
+
+# Postgres integer tops out at about 2.1 billion.
+QUANTITY_MAX = 1_000_000_000
+
+
+def blank_to_none(value: object) -> object:
+    """Trim optional text; an empty result counts as not given."""
+    if isinstance(value, str):
+        value = value.strip()
+        return value or None
+    return value
+
+
+class MovementIn(BaseModel):
+    """Quantity is positive; only an adjustment is signed (+ found, - lost or damaged)."""
+
+    kind: Literal["receipt", "issue", "transfer", "adjustment"]
+    quantity: int = Field(ge=-QUANTITY_MAX, le=QUANTITY_MAX)
+    location_id: int  # for a transfer: the source
+    to_location_id: int | None = None  # transfers only: the destination
+    reason: str | None = Field(default=None, max_length=500)  # required for adjustments
+    note: str | None = Field(default=None, max_length=2000)
+
+    _blank_to_none = field_validator("reason", "note", mode="before")(blank_to_none)
+
+    @model_validator(mode="after")
+    def _check_shape(self) -> "MovementIn":
+        """Same rules as the database CHECKs, so the client gets a readable 422 first."""
+        if self.kind == "adjustment":
+            if self.quantity == 0:
+                raise ValueError("An adjustment quantity cannot be zero")
+            if self.reason is None:
+                raise ValueError("An adjustment needs a reason")
+        elif self.quantity <= 0:
+            raise ValueError("Quantity must be greater than zero")
+        if self.kind == "transfer":
+            if self.to_location_id is None:
+                raise ValueError("A transfer needs a destination (to_location_id)")
+            if self.to_location_id == self.location_id:
+                raise ValueError("A transfer must go to a different location")
+        elif self.to_location_id is not None:
+            raise ValueError("Only a transfer has a destination")
+        return self
+
+
+class MovementOut(BaseModel):
+    id: int
+    item_id: int
+    kind: str
+    quantity: int
+    location_id: int
+    to_location_id: int | None
+    reason: str | None
+    note: str | None
+    created_by: int
+    created_by_name: str
     created_at: datetime
