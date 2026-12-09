@@ -18,6 +18,14 @@ def strip_text(value: object) -> object:
     return value.strip() if isinstance(value, str) else value
 
 
+def blank_to_none(value: object) -> object:
+    """Trim optional text; an empty result counts as not given."""
+    if isinstance(value, str):
+        value = value.strip()
+        return value or None
+    return value
+
+
 # ---------------------------------------------------------------------------
 # Auth
 # ---------------------------------------------------------------------------
@@ -162,6 +170,65 @@ class ItemOut(BaseModel):
     updated_at: datetime
 
 
+# Keeps the row offset ((page - 1) * page_size) far inside what the database accepts;
+# without a cap, a huge page number crashed the query with a 500.
+PAGE_MAX = 1_000_000
+
+
+class ItemListQuery(BaseModel):
+    """Query string of GET /items. Unknown parameters are rejected, so a typo such as
+    ?categroy_id=3 fails loudly instead of silently returning every item."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    q: str | None = Field(default=None, max_length=200)  # searches name and SKU
+    category_id: int | None = None
+    location_id: int | None = None  # only items with stock above 0 at this location
+    archived: Literal["active", "archived", "all"] = "active"
+    low_stock: bool = False  # true: only items at or below their reorder level
+    sort: Literal["name", "on_hand", "reorder_level"] = "name"
+    order: Literal["asc", "desc"] = "asc"
+    page: int = Field(default=1, ge=1, le=PAGE_MAX)
+    page_size: int = Field(default=25, ge=1, le=100)
+
+    _blank_to_none = field_validator("q", mode="before")(blank_to_none)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_blank_values(cls, data: object) -> object:
+        """A form sends unused filters as empty (?category_id=&low_stock=). An empty value
+        means "not set", so it falls back to the default. Only known names are dropped:
+        an unknown name, even with an empty value, is still rejected as a typo."""
+        if isinstance(data, dict):
+            return {
+                key: value
+                for key, value in data.items()
+                if not (key in cls.model_fields and isinstance(value, str) and not value.strip())
+            }
+        return data
+
+
+class ItemListRow(BaseModel):
+    id: int
+    sku: str
+    name: str
+    unit: str
+    reorder_level: int
+    category_id: int
+    category_name: str
+    archived_at: datetime | None
+    on_hand: int  # summed across every location
+    at_or_below_reorder: bool
+    location_on_hand: int | None = None  # only when filtering by location
+
+
+class ItemListOut(BaseModel):
+    items: list[ItemListRow]
+    total: int  # matches across all pages
+    page: int
+    page_size: int
+
+
 # ---------------------------------------------------------------------------
 # Item timeline
 # ---------------------------------------------------------------------------
@@ -192,14 +259,6 @@ class TimelineEntryOut(BaseModel):
 
 # Postgres integer tops out at about 2.1 billion.
 QUANTITY_MAX = 1_000_000_000
-
-
-def blank_to_none(value: object) -> object:
-    """Trim optional text; an empty result counts as not given."""
-    if isinstance(value, str):
-        value = value.strip()
-        return value or None
-    return value
 
 
 class MovementIn(BaseModel):

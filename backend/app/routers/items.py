@@ -1,5 +1,6 @@
 """Item endpoints. Anyone logged in can read and add notes; only managers can change items.
 
+GET   /items                 search, filter, sort and page items, with on-hand stock
 POST  /items                 create (manager)
 GET   /items/{id}            one item, archived or not
 PATCH /items/{id}            edit name, description, unit, reorder level, category (manager)
@@ -9,16 +10,34 @@ GET   /items/{id}/timeline   created, field changes, notes, archive/restore, old
 POST  /items/{id}/notes      add a note to the timeline (staff or manager)
 """
 
-from fastapi import APIRouter, Depends, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_current_user, get_session, require_manager
 from app.models import Item, User
-from app.schemas import ItemCreate, ItemOut, ItemUpdate, NoteIn, TimelineEntryOut
+from app.schemas import (
+    ItemCreate,
+    ItemListOut,
+    ItemListQuery,
+    ItemOut,
+    ItemUpdate,
+    NoteIn,
+    TimelineEntryOut,
+)
 from app.services import items as item_service
 from app.services import timeline as timeline_service
 
 router = APIRouter(prefix="/items", tags=["items"])
+
+
+@router.get("", response_model=ItemListOut, dependencies=[Depends(get_current_user)])
+async def list_items(
+    params: Annotated[ItemListQuery, Query()],
+    session: AsyncSession = Depends(get_session),
+) -> ItemListOut:
+    return await item_service.list_items(session, params)
 
 
 @router.post("", response_model=ItemOut, status_code=status.HTTP_201_CREATED)
