@@ -28,7 +28,9 @@ class Base(DeclarativeBase):
     }
 
 
-engine = create_async_engine(settings.database_url)
+# Hosted databases close idle connections. pool_pre_ping checks a connection before each use and
+# replaces a closed one; without it, the next request on it fails with a 500.
+engine = create_async_engine(settings.database_url, pool_pre_ping=True)
 
 # Keeps objects readable after commit instead of reloading them.
 SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
