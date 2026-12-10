@@ -1,9 +1,12 @@
-fastapi
-uvicorn[standard]
-sqlalchemy[asyncio]>=2.0
-asyncpg
-pydantic-settings
-email-validator
-argon2-cffi
-python-jose
-python-multipart
+# Tested on Python 3.11. Exact versions, so a server installs what was tested.
+fastapi==0.135.1
+starlette==1.9.0
+uvicorn[standard]==0.41.0
+sqlalchemy[asyncio]==2.0.47
+asyncpg==0.32.0
+pydantic==2.12.5
+pydantic-settings==2.14.1
+email-validator==2.4.0
+argon2-cffi==25.1.0
+python-jose==3.5.0
+python-multipart==0.0.22
