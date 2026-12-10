@@ -23,4 +23,18 @@ Answer each of these, in your own words.
     means it never has to be rewritten when a rule changes.
 
 - What did you estimate versus what it actually took?
+
+  Estimated roughly 12 hours following the brief's guide. It actually took about 12–14 hours across
+  7 days (Dec 4–10), with most of the time (~10 hours) spent designing the database schema,
+  invariants, and how each backend service workflow operates. Very little time (~1–2 hours) was
+  spent on the frontend, since the UI was generated with AI and I mainly directed the design and
+  reviewed it against the API. The remaining ~1.5 hours went to single-server Render deployment
+  (`server.py`, pinning dependencies, `pool_pre_ping`, fixing the concurrent-tab refresh-token race)
+  and documentation.
+
 - What did you cut when you ran short?
+
+  To keep all 10 required goals solid and avoid half-finished features, I deliberately deferred:
+  - **Alembic migrations** (tables, triggers, and the view are created by `app/init_db.py` for now).
+  - **Duplicate CSV upload blocking** (documented as Decision 12 in `docs/decisions.md`).
+  - **Extra auth hardening** (`POST /auth/logout-all`, login rate limiting, and scheduled cleanup of expired `refresh_tokens`).
