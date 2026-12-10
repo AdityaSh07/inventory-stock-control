@@ -128,3 +128,14 @@ The decisions that shaped this codebase, where a real alternative existed.
 - **In future, if required:** we will add a feature that blocks duplicates. Each upload would get a
   reference (a signature), for example the filename plus the date it was uploaded, and a file whose
   reference was already imported would be refused.
+
+## Decision 13: Staff can see stock at every location, but change it only at their own
+
+- **Chose:** every signed-in user sees all stock, movement history and low-stock alerts, whichever
+  locations they are assigned to. Staff can record movements only at their assigned locations, and
+  the server enforces this.
+- **Rejected:** showing staff only the stock and alerts of their own locations.
+- **Why:** the brief limits what staff can record, not what they can see. Seeing everything also helps
+  them: if the retail floor runs out of gloves, staff can see that the warehouse has 40 and ask for a
+  transfer. Low-stock alerts cannot be split by location, because the brief says an alert uses the
+  stock "summed across every location", and an item has one reorder level, not one per location.
