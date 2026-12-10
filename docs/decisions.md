@@ -31,6 +31,12 @@ The decisions that shaped this codebase, where a real alternative existed.
   stolen token could be kept alive forever).
 - **Why:** sessions can be revoked one at a time on logout, a leaked database cannot be used to log
   in, and a copied token is detected the moment both copies are used.
+- **Later changed:** a token that was replaced less than 10 seconds ago is now treated as a second
+  browser tab, not a thief. Testing with realistic internet delay showed that two open tabs can send
+  the same token at the same moment, and the second one was ending every session. That second request
+  now gets a 15-minute access token, but no new refresh token. The cost is that a stolen token used
+  within those 10 seconds is not noticed straight away, but it gives about 15 minutes of access, not
+  7 days. A token revoked by signing out gets no such allowance.
 
 ## Decision 4: Auth tokens are sent in cookies
 

@@ -33,7 +33,7 @@ class EmailTakenError(Exception):
 @dataclass
 class IssuedTokens:
     access_token: str
-    refresh_token: str  # raw value, only ever sent to the client
+    refresh_token: str | None  # raw value, only ever sent to the client; None = keep the one it has
     refresh_expires_at: datetime
 
 
@@ -93,12 +93,28 @@ async def login(session: AsyncSession, email: str, password: str) -> tuple[User,
     return user, await _start_session(session, user)
 
 
+async def _was_just_swapped(session: AsyncSession, token: RefreshToken) -> bool:
+    """True if this revoked token was swapped for a new one in the last few seconds, and that new
+    one has not been revoked since. That is a second tab that sent the old token before the first
+    tab's new one reached the browser. A token revoked by logout has no replacement, so it never
+    qualifies.
+    """
+    if token.replaced_by_id is None:
+        return False
+    age = datetime.now(timezone.utc) - token.revoked_at
+    if age > timedelta(seconds=settings.refresh_grace_seconds):
+        return False
+    replacement = await session.get(RefreshToken, token.replaced_by_id)
+    return replacement is not None and replacement.revoked_at is None
+
+
 async def refresh(session: AsyncSession, raw_token: str) -> IssuedTokens:
     """Swap a refresh token for new tokens; the old refresh token is revoked.
 
     The new refresh token keeps the old expiry (absolute session lifetime).
     A token that was already revoked being used again means a copy exists:
-    every session of that user is revoked.
+    every session of that user is revoked. The exception is a token swapped only
+    seconds ago (see _was_just_swapped), which still gets an access token.
     """
     token = await session.scalar(
         select(RefreshToken)
@@ -108,7 +124,8 @@ async def refresh(session: AsyncSession, raw_token: str) -> IssuedTokens:
     if token is None:
         raise AuthError("Invalid refresh token")
 
-    if token.revoked_at is not None:
+    second_tab = await _was_just_swapped(session, token)
+    if token.revoked_at is not None and not second_tab:
         await session.execute(
             update(RefreshToken)
             .where(RefreshToken.user_id == token.user_id, RefreshToken.revoked_at.is_(None))
@@ -124,6 +141,11 @@ async def refresh(session: AsyncSession, raw_token: str) -> IssuedTokens:
     user = await session.get(User, token.user_id)
     if user is None or not user.is_active:
         raise AuthError("Account is deactivated")
+
+    if second_tab:
+        # The first tab's new refresh token is already in the browser, which both tabs share. Not
+        # giving out another one limits a stolen token to a single short-lived access token.
+        return IssuedTokens(create_access_token(user.id), None, token.expires_at)
 
     tokens, new_row = await _issue_tokens(session, user.id, token.expires_at)
     token.revoked_at = func.now()

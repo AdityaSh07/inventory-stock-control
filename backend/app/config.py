@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 15
     refresh_token_days: int = 7
+    # How long a refresh token still works after being swapped for a new one, so two browser tabs
+    # refreshing at the same moment are not mistaken for a stolen token.
+    refresh_grace_seconds: int = 10
 
     # Auth cookies. Defaults are relaxed for local development over plain http.
     # TODO before deploy: COOKIE_HTTPONLY=true, COOKIE_SECURE=true, and

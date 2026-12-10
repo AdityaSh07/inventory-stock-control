@@ -26,6 +26,8 @@ def set_auth_cookies(response: Response, tokens: IssuedTokens) -> None:
         path="/",
         **_cookie_options(),
     )
+    if tokens.refresh_token is None:
+        return  # the browser keeps the refresh cookie it already has
     refresh_seconds = int((tokens.refresh_expires_at - datetime.now(timezone.utc)).total_seconds())
     response.set_cookie(
         settings.refresh_cookie_name,
