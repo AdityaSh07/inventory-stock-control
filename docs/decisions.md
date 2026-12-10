@@ -120,3 +120,11 @@ The decisions that shaped this codebase, where a real alternative existed.
   also ends the low period, and if stock falls to the new level the alert should show. Working it out
   from history would need a scan of every movement, and gives wrong answers once the reorder level
   has changed, because old levels are not stored.
+
+## Decision 12: Duplicate CSV files are not blocked yet
+
+- **Chose:** we are aware that importing the same receipts file twice counts its stock twice. For now
+  the person uploading is responsible for uploading the correct file once.
+- **In future, if required:** we will add a feature that blocks duplicates. Each upload would get a
+  reference (a signature), for example the filename plus the date it was uploaded, and a file whose
+  reference was already imported would be refused.
