@@ -321,6 +321,23 @@ class ItemStockOut(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# CSV import
+# ---------------------------------------------------------------------------
+
+class ImportRowError(BaseModel):
+    row: int  # as in Excel: the header is row 1
+    sku: str  # as written in the file
+    error: str
+
+
+class ImportReportOut(BaseModel):
+    total_rows: int  # not counting the header and blank rows
+    imported: int
+    failed: int
+    errors: list[ImportRowError]
+
+
+# ---------------------------------------------------------------------------
 # Low-stock alerts
 # ---------------------------------------------------------------------------
 
