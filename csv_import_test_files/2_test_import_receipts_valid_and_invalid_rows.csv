@@ -1,0 +1,14 @@
+sku,location,quantity,note
+CSV-001,WH1,50,"VALID: a comma is fine here, because the text is in quotes"
+CSV-001,RT2,10,VALID: the same item at a second location
+CSV-002,RT1,20,VALID for a manager but refused for staff who are not assigned to RT1
+csv-003,wh1,30,VALID: small or capital letters both work in the SKU and location
+CSV-004,RT2,15,VALID: a normal row
+CSV-999,WH1,5,INVALID: this item does not exist
+CSV-001,XX9,5,INVALID: this location does not exist
+CSV-001,WH1,0,INVALID: the quantity is zero
+CSV-001,WH1,-5,INVALID: the quantity is negative
+CSV-002,WH1,abc,INVALID: the quantity is not a number
+CSV-002,WH1,2.5,INVALID: the quantity is not a whole number
+CSV-003,,10,INVALID: the location is missing
+CSV-003,WH1,,INVALID: the quantity is missing

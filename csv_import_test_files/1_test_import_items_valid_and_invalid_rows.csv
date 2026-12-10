@@ -1,0 +1,13 @@
+sku,name,description,unit,reorder_level,category
+CSV-091,Mask Mask,"VALID: a comma is fine here, because the text is in quotes",box,10,safety
+CSV-002,Hand Saw,VALID: a normal row,pcs,5,tools
+csv-015,Packing stuff,VALID: small or capital letters both work in the SKU and category,roll,8,Packaging
+CSV-004,Socket Outlet,VALID: a reorder level of 0 is allowed,pcs,0,electrical
+CSV-005,Office Chair,INVALID: this category does not exist,pcs,5,furniture
+CSV-006,,INVALID: the name is missing,pcs,5,tools
+CSV-007,Paint Brush,INVALID: the reorder level is negative,pcs,-5,tools
+CSV-008,Paint Roller,INVALID: the reorder level is not a number,pcs,ten,tools
+CSV 009,Wire Cutter,INVALID: a SKU cannot contain spaces,pcs,5,electrical
+CSV-001,Dust Mask Again,INVALID: the same SKU is already in row 2,box,10,safety
+CSV-010,Rope, nylon,INVALID: the name has a comma but no quotes,metre,10,packaging
+CSV-011,Glue Gun,INVALID: two problems in one row and both are reported,pcs,-1,furniture
